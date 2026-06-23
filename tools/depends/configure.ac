@@ -344,6 +344,17 @@ esac
 
 AC_PROG_CPP
 
+# Autoconf >= 2.72 (via AC_PROG_CC, pulled in by AC_PROG_CPP) probes for the
+# newest C standard the compiler supports and appends it to $CC, e.g. clang 21
+# yields "-std=gnu23". Embedding a -std flag in CC breaks every consumer that
+# treats CC as a single program path: meson cross-file 'binaries' entries become
+# ['ccache', 'clang -std=gnu23'] (unknown compiler) and "cmake -E env CC=clang
+# -std=gnu23" rejects the stray option. The C23 default also turns legacy K&R
+# configure probes (gmp, fribidi, ...) into hard errors. Strip it so CC is just
+# the compiler; clang/gcc default to a modern standard (gnu17) on their own.
+CC=`echo "$CC" | sed ['s/ -std=[^ ]*//g']`
+CPP=`echo "$CPP" | sed ['s/ -std=[^ ]*//g']`
+
 case $host in
   *darwin*)
     CFLAGS=$(echo "$CFLAGS" | sed "s|$host_includes||")
